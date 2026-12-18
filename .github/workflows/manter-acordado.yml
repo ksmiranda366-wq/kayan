@@ -2,7 +2,7 @@
 # e a equipe para. A cada 10 minutos o GitHub chama o endereço público de saúde. Não usa senha nem chave.
 name: Manter a LENIX acordada
 on:
-  schedule: [{ cron: "*/10 * * * *" }]
+  schedule: [{ cron: "*/5 * * * *" }]
   workflow_dispatch:
 jobs:
   acordar:
