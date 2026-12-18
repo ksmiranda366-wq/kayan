@@ -21,7 +21,7 @@ def cycle(force=False):
     with Session() as db:
         if not db.query(Unit).count() or not kinds.setting(db, "autonomia", {"ligada": True}).get("ligada", True): return done
         s = db.get(Setting, "ciclo") or Setting(key="ciclo", value={}); db.merge(s); db.commit(); st = dict(db.get(Setting, "ciclo").value)
-        for key, secs, fn in (("publicacoes", 300, run_scheduled), ("instagram", 12 * HOUR, lambda db: instagram.refresh_all(db)), ("skills", 24 * HOUR, lambda db: skills.discover(db)), ("prazos", HOUR, chase), ("metricas", 20 * HOUR, sync_all), ("auditoria", 6 * HOUR, audit), ("evolucao", 12 * HOUR, evolve), ("comercial", 12 * HOUR, followups), ("experimentos", 12 * HOUR, close_experiments), ("limites", HOUR, limits), ("relatorio", 0, daily), ("backup", 22 * HOUR, do_backup), ("limpeza", 24 * HOUR, clean)):
+        for key, secs, fn in (("publicacoes", 300, run_scheduled), ("instagram", 12 * HOUR, lambda db: instagram.refresh_all(db)), ("skills", 24 * HOUR, lambda db: skills.discover(db)), ("banco", 24 * HOUR, banco_expira), ("prazos", HOUR, chase), ("metricas", 20 * HOUR, sync_all), ("auditoria", 6 * HOUR, audit), ("evolucao", 12 * HOUR, evolve), ("comercial", 12 * HOUR, followups), ("experimentos", 12 * HOUR, close_experiments), ("limites", HOUR, limits), ("relatorio", 0, daily), ("backup", 22 * HOUR, do_backup), ("limpeza", 24 * HOUR, clean)):
             if not (force or due(st, key, secs)): continue
             try:
                 r = fn(db)
@@ -34,6 +34,19 @@ def cycle(force=False):
         if done: log(db, "Autonomia", "ciclo", detail=str(done))
         db.commit()
     return done
+
+
+def banco_expira(db):
+    """Avisa o proprietário antes de o banco gratuito expirar (LENIX_BANCO_EXPIRA=AAAA-MM-DD)."""
+    import os
+    from datetime import date
+    d = os.getenv("LENIX_BANCO_EXPIRA", "").strip()
+    try: falta = (date.fromisoformat(d) - now().date()).days
+    except ValueError: return None
+    if falta <= 7:
+        engine.notify(db, f"O banco de dados gratuito expira {'hoje' if falta == 0 else 'em ' + str(falta) + ' dias' if falta > 0 else 'já expirou'}",
+                      "Baixe um backup completo em Configurações > Backup e siga docs/HOSPEDAGEM.md para mudar para um banco permanente. Sem isso, os dados podem ser apagados.", "/configuracoes")
+    return falta
 
 
 def run_scheduled(db):
