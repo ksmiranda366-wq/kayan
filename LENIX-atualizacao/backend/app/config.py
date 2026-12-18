@@ -1,5 +1,5 @@
 """Configuração central. Tudo vem de variáveis de ambiente; nada sensível fica no código."""
-import os, secrets
+import logging, os, re, secrets
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parent.parent
@@ -8,8 +8,15 @@ DATA.mkdir(parents=True, exist_ok=True)
 
 
 def _db_url() -> str:
-    url = os.getenv("DATABASE_URL", "").strip()
+    url = os.getenv("DATABASE_URL", "")
+    if not url.strip():      # tolera nome digitado errado no painel da hospedagem (ex.: "xDATABASE_URL")
+        url = next((v for k, v in sorted(os.environ.items()) if "DATABASE_URL" in k.upper() and v.strip()), "")
+    url = re.sub(r"\s+", "", url)                       # endereço colado de tela estreita vem com quebras de linha
+    m = re.search(r"postgres(?:ql)?://[^'\"]+", url)     # aceita também o comando "psql 'postgresql://...'" copiado inteiro
+    url = m.group(0) if m else url.strip("'\"")
     if not url:
+        if os.getenv("RENDER"):
+            logging.getLogger("lenix").error("DATABASE_URL não encontrada: os dados ficam num arquivo temporário e somem quando o servidor reinicia.")
         return f"sqlite:///{DATA / 'lenix.db'}"
     for p in ("postgres://", "postgresql://"):
         if url.startswith(p):
