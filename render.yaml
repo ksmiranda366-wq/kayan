@@ -5,7 +5,7 @@ services:
     runtime: docker
     plan: free
     region: ohio                # mesma região do banco no Neon
-    rootDir: LENIX-github       # o código está nesta subpasta do repositório
+    rootDir: LENIX-atualizacao
     healthCheckPath: /api/health
     autoDeploy: true
     envVars:
