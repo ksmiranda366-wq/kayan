@@ -43,6 +43,7 @@ def init():
 async def life(app):
     init()
     if config.WORKER: threading.Thread(target=engine.worker, daemon=True, name="trabalhador").start()
+    from . import despertador; despertador.start()
     yield
 
 app = FastAPI(title="LENIX AI Marketing Corporation", version=config.VERSION, lifespan=life, docs_url=None, redoc_url=None, openapi_url=None)
