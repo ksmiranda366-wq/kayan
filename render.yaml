@@ -1,16 +1,20 @@
-# Implantação gratuita no Render. O banco fica no Neon: o Postgres gratuito do Render expira em 30 dias.
+# Implantação gratuita no Render, com banco PostgreSQL gratuito do próprio Render (criado e ligado sozinho, sem senha digitada).
+# Atenção: o PostgreSQL gratuito do Render expira 30 dias depois de criado. Antes disso, use Configurações > Backup
+# para baixar os dados, ou troque DATABASE_URL por um banco permanente (por exemplo, Neon) e restaure o backup.
 services:
   - type: web
     name: lenix
     runtime: docker
     plan: free
-    region: ohio                # mesma região do banco no Neon
+    region: ohio
     rootDir: LENIX-atualizacao
     healthCheckPath: /api/health
     autoDeploy: true
     envVars:
       - key: DATABASE_URL
-        sync: false
+        fromDatabase:
+          name: lenix-banco
+          property: connectionString
       - key: LENIX_SECRET
         generateValue: true
       - key: LENIX_SETUP_CODE
@@ -21,3 +25,9 @@ services:
         value: America/Sao_Paulo
       - key: LENIX_VIDEO_LEVE
         value: "1"
+databases:
+  - name: lenix-banco
+    plan: free
+    region: ohio
+    databaseName: lenix
+    user: lenix
