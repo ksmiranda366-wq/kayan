@@ -1,0 +1,23 @@
+# Implantação gratuita no Render. O banco fica no Neon: o Postgres gratuito do Render expira em 30 dias.
+services:
+  - type: web
+    name: lenix
+    runtime: docker
+    plan: free
+    region: ohio                # mesma região do banco no Neon
+    rootDir: LENIX-github       # o código está nesta subpasta do repositório
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: LENIX_SECRET
+        generateValue: true
+      - key: LENIX_SETUP_CODE
+        generateValue: true
+      - key: LENIX_CRON_TOKEN
+        generateValue: true
+      - key: LENIX_TZ
+        value: America/Sao_Paulo
+      - key: LENIX_VIDEO_LEVE
+        value: "1"
